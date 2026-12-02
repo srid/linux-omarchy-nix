@@ -31,6 +31,14 @@ let
       fi
     done
 
+    # PPD can be active before its D-Bus API has loaded the profile list.
+    attempts=0
+    while ! "$ppd" list 2>/dev/null | grep -q 'balanced:'; do
+      attempts=$((attempts + 1))
+      [ "$attempts" -ge 50 ] && break
+      sleep 0.2
+    done
+
     if $on_ac; then
       "$ppd" set performance 2>/dev/null || "$ppd" set balanced
     else
@@ -67,7 +75,9 @@ in
 
     systemd.services.power-profile-autoswitch = {
       description = "Select the power profile from the AC/battery state";
-      wantedBy = [ "multi-user.target" ];
+      # Start after PPD via its own unit, not multi-user. Ordering after a
+      # multi-user-pulled PPD created a cycle and left PPD without profiles.
+      wantedBy = [ "power-profiles-daemon.service" ];
       after = [ "power-profiles-daemon.service" ];
       serviceConfig = {
         Type = "oneshot";
