@@ -4,6 +4,6 @@
 # at (see flake.lock). The patch set and kernel config are read from that input,
 # so only the version and the kernel.org tarball hash live here.
 {
-  version = "7.2.15";
-  srcHash = "sha256-0Pax1zJMk3zK61xMpwhL/Pcdsu2z4tOjHwrYOmgYCas=";
+  version = "7.3.6";
+  srcHash = "sha256-gYPUdadqD6/6ktbNUAr0IfWJ39AwCg8QYLuHXhHUVyM=";
 }

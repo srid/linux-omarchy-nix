@@ -19,11 +19,11 @@
     "omarchy-pkgs": {
       "flake": false,
       "locked": {
-        "lastModified": 1793549721,
-        "narHash": "sha256-SHzOVlgGs3MhjGLejfgvwMvcu1/G80fJnQgQmS0ofq4=",
+        "lastModified": 1796223665,
+        "narHash": "sha256-yaX0R4PzpMVbIsNVRDSq0ZRtEV/s8dqKNuXNn3Tte1Y=",
         "owner": "omacom",
         "repo": "omarchy-pkgs",
-        "rev": "626dbc88dcff1e53e78c8c6dacf8cc8fc899db40",
+        "rev": "2117a1a01cc627078d243439190dd0a1502499ea",
         "type": "github"
       },
       "original": {
