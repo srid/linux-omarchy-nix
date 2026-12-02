@@ -98,6 +98,37 @@ Exact list for the pinned input: `just patches`.
 `services.v4l2-relayd` needs. Reboot to run the new kernel. One NixOS papercut to
 know about.[^3]
 
+## Camera and power packages
+
+Omarchy's userspace pieces live here too, so consumers do not carry their own
+patch URLs or hashes:
+
+```nix
+{
+  inputs.linux-omarchy-nix.url = "github:srid/linux-omarchy-nix";
+  inputs.linux-omarchy-nix.inputs.nixpkgs.follows = "nixpkgs";
+}
+```
+
+- `overlays.default` applies Omarchy's `ipu7-camera-bins`,
+  `ipu75xa-camera-hal`, `v4l2-relayd`, and `intel-lpmd` revisions. The patch
+  files come from the pinned `omarchy-pkgs` input; only the Intel source commits
+  and hashes are pinned in this repository.
+- `nixosModules.tuning` enables `intel-lpmd`, HWP dynamic boost, AC/battery
+  profile switching, the desktop VM/TCP defaults, and the 4 GiB Mesa shader
+  cache.
+
+```nix
+{
+  nixpkgs.overlays = [ inputs.linux-omarchy-nix.overlays.default ];
+  imports = [ inputs.linux-omarchy-nix.nixosModules.tuning ];
+  omarchy.tuning.enable = true;
+}
+```
+
+The module is opt-in because it assumes supported Intel hardware (HWP and
+`intel-lpmd`).
+
 ## Updating
 
 ```sh
