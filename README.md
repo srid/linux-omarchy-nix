@@ -1,8 +1,8 @@
 # linux-omarchy-nix
 
-**The Omarchy kernel, packaged for Nix.** Kernel.org Linux 7.2.15 plus the
-~188 patches and kernel config that [Omarchy](https://omarchy.org) ships, applied
-at build time from a pinned flake input.
+**The Omarchy kernel, packaged for Nix.** Kernel.org Linux 7.3.6 plus the
+121 kernel patches and kernel config that [Omarchy](https://omarchy.org) ships,
+applied at build time from a pinned flake input.
 
 If you are here, you probably have an Intel laptop from the last year or two and
 something on it does not work under a nixpkgs kernel.
@@ -22,11 +22,11 @@ CamHAL[ERR] VIDIOC_STREAMON error: Broken pipe
 The cause is one missing line. The sensor sits behind an Intel CVS bridge, and
 when it binds, that bridge creates the media link and returns — it never registers
 subdev nodes. So the sensor never gets a `/dev/v4l-subdev*` node, and the HAL has
-nothing to open. Mainline 7.3 also has no USBIO reset/resume handling for the
-i2c bridge the sensor hangs off.
+nothing to open. Linux 7.3.6 has the sensor-node fix upstream, but still no
+USBIO reset/resume handling for the i2c bridge the sensor hangs off.
 
-Omarchy's tree carries both fixes.[^1] With this kernel the same machine boots
-and prints what you want to see:
+Omarchy's tree carries the remaining USBIO fix.[^1] With this kernel the same
+machine boots and prints what you want to see:
 
 ```
 kernel: intel_ipu7_isys … bind Intel CVS nlanes is 2 port is 0
@@ -43,8 +43,8 @@ Nixpkgs kernels are mainline with a nixpkgs config. That is the right default �
 newer source, tested config, nixpkgs hardening. This package trades those for a
 pile of hardware fixes that upstream has not merged yet:[^2]
 
-- **Cameras** on Panther Lake / Lunar Lake — the CVS sensor-node fix above, USBIO
-  reset/resume, CVS/ipu-bridge quirks.
+- **Cameras** on Panther Lake / Lunar Lake — USBIO reset/resume, IPU7 MMU
+  cleanup, CVS/ipu-bridge and OV08X40 quirks.
 - **Displays** — i915/xe panel replay and PSR quirks for specific Dell panels,
   FBC, Xe3 bandwidth, EDID fixes.
 - **Audio** — SOF/HDA quirks for machine-specific speaker and mic setups.
@@ -52,28 +52,25 @@ pile of hardware fixes that upstream has not merged yet:[^2]
 - **Everything else** — btintel/btusb power-state races, PCI/VMD quirks, hwmon,
   ACPI power resources.
 
-Use it when you need those. Stay on nixpkgs otherwise — this is a 7.2.x kernel
+Use it when you need those. Stay on nixpkgs otherwise — this is a 7.3.x kernel
 with an Arch-derived config, not a newer one with nixpkgs'.
 
 ## What's in it
 
-188 patches from the pinned input,[^4] in groups:
+121 kernel patches from the pinned input,[^4] in groups:
 
 | Group | # | Examples |
 |---|---|---|
 | build | 2 | Arch base config, `-O3` kbuild |
-| schedulers | 9 | BORE 7.0, ADIOS 3.2, TLB pull, SMP preempt, hybrid-cluster balancing |
-| pm / mm / crypto | 15 | suspend fixes, zsmalloc, MGLRU, KSM, zstd dispatch, module signing |
-| filesystems | 13 | btrfs updates/fixes, FUSE perf and EOF handling, VFS |
+| schedulers | 11 | BORE 7.0.1, ADIOS 3.3, EEVDF lag and reweight fixes |
+| pm / mm / crypto | 7 | suspend, zstd dispatch, lockdown, ACPI checks |
+| filesystems | 3 | btrfs zstd decompress, VFS |
 | display (drm) | 28 | i915/xe panel replay + PSR quirks (XPS 13/14/16), FBC, Xe3 bandwidth, AMD HDMI FRL |
-| sound | 22 | SOF/ASoC/HDA updates, per-machine quirks (XPS 13 SOF, ROG speakers, Behringer UMC) |
-| camera | 12 | CVS sensor-node fix, USBIO reset/resume, ipu-bridge quirks, ov08x40/imx471 |
-| input / hid | 10 | i2c touchpad, ASUS, magicmouse |
-| thunderbolt / usb | 10 | PCIe rescan after tunnel, xHCI fixes, UCSI recovery |
-| bt / wifi | 10 | btintel power-state races, btusb MT7922, brcmfmac |
-| pci / vmd / iommu | 13 | target-speed quirk, VMD quirks, AMD IOMMU perfopt |
-| hwmon | 11 | sensor updates and fixes |
-| platform / acpi | 33 | ACPI power resources, backlight, s2idle, AMD PMF |
+| sound / camera / input | 14 | XPS 13 SOF, IPU7 MMU cleanup, USBIO reset/resume, OV08X40, touchpad |
+| usb / bt / wifi | 11 | PCIe rescan after tunnel, xHCI fixes, UCSI recovery, btintel, brcmfmac |
+| pci / acpi | 12 | VMD quirks, AMD IOMMU perfopt, ACPI power resources |
+| hwmon / platform | 10 | sensor updates, battery hooks, s2idle |
+| xe / mm shrinkers | 23 | opportunistic compaction, Xe shrinker, TTM LRU, swap-in drain |
 
 Exact list for the pinned input: `just patches`.
 
@@ -114,19 +111,22 @@ Nothing is vendored here: the patches and the config come from the
 
 ---
 
-[^1]: Patches `0548 media-cvs-sensor-node-in-bound-callback` (register subdev
-    nodes in the CVS `bound` callback) and `0551 usbio-reset-resume-sabre`
-    (gpio-usbio reset/resume), plus `0541–0543` for CVS/ipu-bridge plumbing. The
-    config enables `CONFIG_VIDEO_INTEL_IPU7`, `CONFIG_IPU_BRIDGE`,
-    `CONFIG_VIDEO_INTEL_CVS`, `CONFIG_VIDEO_OV08X40`, and the USBIO stack
-    (`CONFIG_I2C_USBIO`, `CONFIG_GPIO_USBIO`, `CONFIG_USB_USBIO`).
+[^1]: Linux 7.3.6 has `0548 media-cvs-sensor-node-in-bound-callback` upstream, so
+    the kernel no longer patches it in. Omarchy still carries `0551
+    usbio-reset-resume-sabre` (gpio-usbio reset/resume) and `0550
+    media-ipu7-clean-up-mmus-after-auxiliary-devices`. The config enables
+    `CONFIG_VIDEO_INTEL_IPU7`, `CONFIG_IPU_BRIDGE`, `CONFIG_VIDEO_INTEL_CVS`,
+    `CONFIG_VIDEO_OV08X40`, and the USBIO stack (`CONFIG_I2C_USBIO`,
+    `CONFIG_GPIO_USBIO`, `CONFIG_USB_USBIO`).
 
-[^2]: Source `linux-7.2.15.tar.xz` from kernel.org; every `*.patch` in
-    `pkgbuilds/linux-omarchy/` of the pinned input, in numeric-prefix order; that
-    input's `config.x86_64`. `x86_64-linux` only. Not affiliated with Omarchy,
-    Basecamp or Arch — this is Nix packaging of their PKGBUILD, nothing more.
-    This packaging is MIT; the patches and config are MIT from `omarchy-pkgs`
-    (© David Heinemeier Hansson); the kernel itself is GPL-2.0-only.
+[^2]: Source `linux-7.3.6.tar.xz` from kernel.org; every four-digit kernel patch
+    in `pkgbuilds/linux-omarchy/` of the pinned input, in numeric-prefix order;
+    that input's `config.x86_64`. The `ipu7-*` and `nvidia580-*` patches in the
+    same directory belong to Omarchy's out-of-tree modules and are skipped.
+    `x86_64-linux` only. Not affiliated with Omarchy, Basecamp or Arch — this is
+    Nix packaging of their PKGBUILD, nothing more. This packaging is MIT; the
+    patches and config are MIT from `omarchy-pkgs` (© David Heinemeier Hansson);
+    the kernel itself is GPL-2.0-only.
 
 [^4]: Group counts are from the pinned input; run `just patches` for the names.
     Upstream keeps the same numeric prefixes, so the numbers are stable enough
