@@ -19,8 +19,16 @@
       # Omarchy only ships an x86_64 kernel config.
       systems = [ "x86_64-linux" ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
+      overlay = import ./overlays.nix { inherit omarchy-pkgs; };
     in
     {
+      overlays.default = overlay;
+
+      nixosModules = {
+        tuning = ./modules/tuning.nix;
+        default = self.nixosModules.tuning;
+      };
+
       packages = forAllSystems (
         pkgs:
         let
