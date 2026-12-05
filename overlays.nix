@@ -59,12 +59,25 @@ in
     ];
   });
 
-  # Omarchy 4.6 turns Panther Lake's low-power mode on and stops lpmd from
-  # overwriting power-profiles-daemon's EPB when it leaves a state.
+  # Omarchy's intel-lpmd revision, which carries upstream's fix keeping
+  # SETTING_RESTORE off power-profiles-daemon's EPB (intel/intel-lpmd#151),
+  # plus Omarchy's patches in its PKGBUILD order: wait for the workload_hint
+  # sysfs before enabling WLT hints, and per-SoC tuning (Panther Lake low-power
+  # mode on, DC slider 1/1; Arrow Lake-H, Lunar Lake, Wildcat Lake).
   intel-lpmd = prev.intel-lpmd.overrideAttrs (old: {
+    version = "omarchy-3afa9c0";
+    src = prev.fetchFromGitHub {
+      owner = "intel";
+      repo = "intel-lpmd";
+      rev = "3afa9c076467963b618b50ff55b2d2db37936b5c";
+      hash = "sha256-N4KuTxqSENfLbqM3L5+tyosXvArvXa1FvziEtCf1ee4=";
+    };
     patches = (old.patches or [ ]) ++ [
+      (omarchy "intel-lpmd/wlt-wait-for-sysfs.patch")
+      (omarchy "intel-lpmd/arrow-lake-h-tuning.patch")
+      (omarchy "intel-lpmd/lunar-lake-tuning.patch")
       (omarchy "intel-lpmd/panther-lake-auto-lpm.patch")
-      (omarchy "intel-lpmd/preserve-ppd-epb-on-restore.patch")
+      (omarchy "intel-lpmd/wildcat-lake-tuning.patch")
     ];
   });
 }
