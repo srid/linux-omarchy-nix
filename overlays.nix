@@ -59,21 +59,21 @@ in
     ];
   });
 
-  # Omarchy's intel-lpmd revision, which carries upstream's fix keeping
-  # SETTING_RESTORE off power-profiles-daemon's EPB (intel/intel-lpmd#151),
-  # plus Omarchy's patches in its PKGBUILD order: wait for the workload_hint
-  # sysfs before enabling WLT hints, and per-SoC tuning (Panther Lake low-power
-  # mode on, DC slider 1/1; Arrow Lake-H, Lunar Lake, Wildcat Lake).
+  # Omarchy's intel-lpmd 0.1.1 revision, which carries upstream's
+  # SETTING_RESTORE EPB fix (intel/intel-lpmd#151) and wait_for_workload_hint
+  # (intel/intel-lpmd#153), plus Omarchy's patches in its PKGBUILD order:
+  # re-apply state on PPD switch and per-SoC Mode=-1 tuning (Arrow Lake-H,
+  # Lunar Lake, Panther Lake, Wildcat Lake).
   intel-lpmd = prev.intel-lpmd.overrideAttrs (old: {
-    version = "omarchy-3afa9c0";
+    version = "omarchy-b35a559";
     src = prev.fetchFromGitHub {
       owner = "intel";
       repo = "intel-lpmd";
-      rev = "3afa9c076467963b618b50ff55b2d2db37936b5c";
-      hash = "sha256-N4KuTxqSENfLbqM3L5+tyosXvArvXa1FvziEtCf1ee4=";
+      rev = "b35a559868932a05523137623a90f9b855bb6d86";
+      hash = "sha256-3E5HJdUlpTYlB7wlfYVUaeI6xdClYuB+v4BeaATnwDQ=";
     };
     patches = (old.patches or [ ]) ++ [
-      (omarchy "intel-lpmd/wlt-wait-for-sysfs.patch")
+      (omarchy "intel-lpmd/reapply-state-on-ppd-switch.patch")
       (omarchy "intel-lpmd/arrow-lake-h-tuning.patch")
       (omarchy "intel-lpmd/lunar-lake-tuning.patch")
       (omarchy "intel-lpmd/panther-lake-auto-lpm.patch")
